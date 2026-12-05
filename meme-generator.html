@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мем-генератор</title>
+<style>
+  :root {
+    --bg: #0b0e17;
+    --panel: #141a26;
+    --line: #23304a;
+    --text: #e8f2ff;
+    --muted: #8fa6c4;
+    --accent: #7ee8ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at 50% 0%, #16233a 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 22px 18px 40px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 26px;
+    letter-spacing: 0.5px;
+  }
+  .sub {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .panel + .panel { margin-top: 14px; }
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 6px;
+  }
+  input[type="text"], input[type="range"] {
+    width: 100%;
+  }
+  input[type="text"] {
+    background: #0f1521;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 11px 12px;
+    font-size: 15px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  .field + .field { margin-top: 12px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #101828;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); color: #ffffff; }
+  .btn.primary {
+    background: linear-gradient(135deg, #1b6dff, #25c4ff);
+    border-color: transparent;
+    color: #04101f;
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: none;
+  }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .row .btn { flex: 1; }
+  .hint {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .stage {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    min-height: 380px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .stage.drag { border-color: var(--accent); background: #16233a; }
+  canvas {
+    max-width: 100%;
+    max-height: 68vh;
+    display: block;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  }
+  canvas.hidden { display: none; }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 20px;
+    line-height: 1.7;
+  }
+  .empty b { color: var(--text); }
+  .empty .big { font-size: 34px; margin-bottom: 10px; }
+  .val {
+    float: right;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    canvas { max-height: 52vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div>
+    <h1>Мем-генератор</h1>
+    <p class="sub">Картинка + две подписи = мем. Всё считается в браузере, ничего не загружается в интернет.</p>
+
+    <div class="panel">
+      <button class="btn primary" id="pick">Выбрать картинку</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <p class="hint">Или перетащи файл в окно, или вставь картинку из буфера (Ctrl+V).</p>
+    </div>
+
+    <div class="panel">
+      <div class="field">
+        <label for="top">Текст сверху</label>
+        <input type="text" id="top" placeholder="КОГДА ПОНЯЛ, ЧТО..." maxlength="80">
+      </div>
+      <div class="field">
+        <label for="bottom">Текст снизу</label>
+        <input type="text" id="bottom" placeholder="...ЧТО УЧИЛ НЕ ТОТ ПАРАГРАФ" maxlength="80">
+      </div>
+    </div>
+
+    <div class="panel">
+      <label for="size">Размер шрифта <span class="val" id="sizeVal">9%</span></label>
+      <input type="range" id="size" min="4" max="16" value="9" step="1">
+      <div class="row">
+        <button class="btn" id="reset">Сбросить</button>
+        <button class="btn primary" id="download" disabled>Скачать PNG</button>
+      </div>
+      <p class="hint">Совет: пиши капсом — так смешнее. Кириллица поддерживается.</p>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="empty" id="empty">
+      <div class="big">🖼️</div>
+      <b>Пока пусто</b><br>
+      Нажми «Выбрать картинку» или перетащи файл сюда
+    </div>
+    <canvas id="cvs" class="hidden"></canvas>
+  </div>
+</div>
+
+<script>
+const cvs = document.getElementById('cvs');
+const ctx = cvs.getContext('2d');
+const stage = document.getElementById('stage');
+const empty = document.getElementById('empty');
+const fileInput = document.getElementById('file');
+const topInput = document.getElementById('top');
+const bottomInput = document.getElementById('bottom');
+const sizeInput = document.getElementById('size');
+const sizeVal = document.getElementById('sizeVal');
+const downloadBtn = document.getElementById('download');
+
+let image = null;
+let imageUrl = null;
+
+function setImage(img) {
+  image = img;
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
+  imageUrl = null;
+  cvs.classList.remove('hidden');
+  empty.style.display = 'none';
+  downloadBtn.disabled = false;
+  render();
+}
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = url;
+    setImage(img);
+  };
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+}
+
+function wrapLines(text, maxWidth) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const lines = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const test = current + ' ' + words[i];
+    if (ctx.measureText(test).width <= maxWidth) {
+      current = test;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
+function drawCaption(text, position) {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return;
+
+  const W = cvs.width;
+  const H = cvs.height;
+  const percent = Number(sizeInput.value) / 100;
+  let fontSize = Math.round(H * percent);
+  fontSize = Math.max(14, fontSize);
+
+  const maxWidth = W * 0.92;
+  ctx.font = `900 ${fontSize}px Impact, "Arial Black", "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.lineJoin = 'round';
+
+  let lines = wrapLines(clean.toUpperCase(), maxWidth);
+
+  const totalHeight = () => lines.length * fontSize * 1.06;
+
+  const padding = H * 0.035;
+  let startY = position === 'top' ? padding : H - padding - totalHeight();
+
+  if (startY < padding) {
+    startY = padding;
+  }
+  if (startY + totalHeight() > H - padding) {
+    startY = Math.max(padding, H - padding - totalHeight());
+  }
+
+  ctx.lineWidth = Math.max(3, fontSize * 0.14);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+  ctx.fillStyle = '#ffffff';
+
+  lines.forEach((line, i) => {
+    const y = startY + i * fontSize * 1.06;
+    ctx.strokeText(line, W / 2, y, maxWidth);
+    ctx.fillText(line, W / 2, y, maxWidth);
+  });
+}
+
+function render() {
+  if (!image) return;
+
+  const maxWidth = 1600;
+  let w = image.naturalWidth || image.width;
+  let h = image.naturalHeight || image.height;
+  if (w > maxWidth) {
+    h = Math.round(h * maxWidth / w);
+    w = maxWidth;
+  }
+
+  cvs.width = w;
+  cvs.height = h;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(image, 0, 0, w, h);
+
+  drawCaption(topInput.value, 'top');
+  drawCaption(bottomInput.value, 'bottom');
+}
+
+function download() {
+  if (!image) return;
+  cvs.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'meme-' + Date.now() + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }, 'image/png');
+}
+
+document.getElementById('pick').addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  loadFile(file);
+  fileInput.value = '';
+});
+
+topInput.addEventListener('input', render);
+bottomInput.addEventListener('input', render);
+
+sizeInput.addEventListener('input', () => {
+  sizeVal.textContent = sizeInput.value + '%';
+  render();
+});
+
+downloadBtn.addEventListener('click', download);
+
+document.getElementById('reset').addEventListener('click', () => {
+  topInput.value = '';
+  bottomInput.value = '';
+  sizeInput.value = 9;
+  sizeVal.textContent = '9%';
+  render();
+});
+
+['dragenter', 'dragover'].forEach((name) => {
+  window.addEventListener(name, (e) => {
+    e.preventDefault();
+    stage.classList.add('drag');
+  });
+});
+
+['dragleave', 'drop'].forEach((name) => {
+  window.addEventListener(name, (e) => {
+    e.preventDefault();
+    if (name === 'drop' || e.target === stage) stage.classList.remove('drag');
+  });
+});
+
+window.addEventListener('drop', (e) => {
+  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  loadFile(file);
+});
+
+window.addEventListener('paste', (e) => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      loadFile(file);
+      break;
+    }
+  }
+});
+</script>
+</body>
+</html>

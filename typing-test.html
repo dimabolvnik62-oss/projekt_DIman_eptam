@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тест скорости печати</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --card: #0f1626;
+    --line: #1e2b42;
+    --text: #e6efff;
+    --muted: #7d93b3;
+    --accent: #5cc8ff;
+    --ok: #6ef0a5;
+    --bad: #ff6b8a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at 30% -20%, #16304d 0%, transparent 55%), var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .app {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 26px 18px 40px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  h1 { margin: 0 0 6px; font-size: 27px; letter-spacing: -0.3px; }
+  .sub { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .stat .k {
+    font-size: 11.5px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .stat .v {
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .stat.warn .v { color: var(--bad); }
+
+  .board {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px 22px;
+    font-family: "Consolas", "JetBrains Mono", "Courier New", monospace;
+    font-size: 21px;
+    line-height: 1.65;
+    letter-spacing: 0.2px;
+    min-height: 180px;
+    max-height: 46vh;
+    overflow: hidden;
+    cursor: text;
+    user-select: none;
+  }
+  .board.blur::after {
+    content: "Нажми сюда и начни печатать";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(9, 14, 24, 0.72);
+    color: var(--muted);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 16px;
+    border-radius: 14px;
+  }
+  #text { white-space: pre-wrap; word-break: break-word; }
+  .ch { color: #55698a; }
+  .ch.ok { color: #d7e6ff; }
+  .ch.bad {
+    color: #fff;
+    background: rgba(255, 107, 138, 0.35);
+    border-radius: 3px;
+  }
+  .ch.space.bad { background: rgba(255, 107, 138, 0.55); }
+  .caret {
+    position: relative;
+    color: #55698a;
+  }
+  .caret::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 2px;
+    bottom: 2px;
+    width: 2px;
+    background: var(--accent);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  #hidden {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    width: 10px;
+    height: 10px;
+    opacity: 0;
+    font-size: 16px;
+    border: 0;
+    padding: 0;
+    resize: none;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    align-items: center;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--card);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px 16px;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .seg button.on { background: #16324d; color: var(--accent); }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary {
+    background: linear-gradient(135deg, #1f7bff, #45d0ff);
+    border-color: transparent;
+    color: #04121f;
+  }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 12px; line-height: 1.5; }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 14, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+    backdrop-filter: blur(3px);
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 460px;
+    background: #0d1421;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 26px 22px;
+    text-align: center;
+    animation: pop 0.3s ease;
+  }
+  @keyframes pop {
+    from { transform: scale(0.94); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .modal .rank {
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .modal .big {
+    font-size: 52px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .modal .unit { font-size: 15px; color: var(--muted); margin-bottom: 6px; }
+  .modal .title { font-size: 24px; font-weight: 700; margin: 6px 0 16px; }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .cell {
+    background: #111a2a;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .cell .k { font-size: 12px; color: var(--muted); }
+  .cell .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .modal .actions { display: grid; gap: 10px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 16px);
+    background: #16233a;
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    max-width: min(520px, 90vw);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s;
+    z-index: 30;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .board { font-size: 19px; padding: 16px; max-height: 40vh; }
+    h1 { font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Тест скорости печати</h1>
+  <p class="sub">Печатай текст как можно быстрее и точнее. Отсчёт начнётся с первого символа.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="k">Время</div><div class="v" id="sTime">30</div></div>
+    <div class="stat"><div class="k">Знаков/мин</div><div class="v" id="sSpeed">0</div></div>
+    <div class="stat"><div class="k">Точность</div><div class="v" id="sAcc">100%</div></div>
+    <div class="stat"><div class="k">Ошибки</div><div class="v" id="sErr">0</div></div>
+  </div>
+
+  <div class="board blur" id="board">
+    <div id="text"></div>
+  </div>
+  <textarea id="hidden" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+
+  <div class="toolbar">
+    <div class="seg" id="seg">
+      <button data-sec="15">15 сек</button>
+      <button data-sec="30" class="on">30 сек</button>
+      <button data-sec="60">60 сек</button>
+    </div>
+    <button class="btn" id="again">Заново</button>
+    <button class="btn" id="newtext">Другой текст</button>
+  </div>
+
+  <p class="hint">Можно печатать и вслепую: текст подсвечивается — серое ещё не набрано, ошибки красным. Enter не нужен.</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="rank" id="rankName">Результат</div>
+    <div class="big" id="resSpeed">0</div>
+    <div class="unit">знаков в минуту</div>
+    <div class="title" id="resRank">—</div>
+    <div class="grid2">
+      <div class="cell"><div class="k">Точность</div><div class="v" id="resAcc">0%</div></div>
+      <div class="cell"><div class="k">Ошибок</div><div class="v" id="resErr">0</div></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="share">Поделиться результатом</button>
+      <button class="btn" id="retry">Ещё раз</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TEXTS = [
+  'В Minecraft ночью лучше не гулять без меча и факелов. Крипер подкрадётся тихо, а скелет начнёт стрелять издалека. Зато утром можно спокойно копать шахту и строить дом.',
+  'Кот сидел на подоконнике и внимательно смотрел на ворону. Ворона делала вид, что ей совсем не страшно. Потом кот зевнул, и ворона улетела, громко каркнув на весь двор.',
+  'Самое сложное в обучении — начать. Пять минут практики каждый день дают больше, чем три часа раз в месяц. Главное не сравнивать себя с другими, а смотреть только на свой вчерашний результат.',
+  'На кухне пахло свежими булочками, и весь дом просыпался по этому запаху. Чайник уже шумел, а бабушка доставала из шкафа любимую чашку с синим узором и ставила её на стол.',
+  'Языки программирования похожи на инструменты: молоток не лучше отвёртки, он просто для другого. Choose the tool that fits the task, and the code will be short, clear, and easy to change later.',
+  'Дождь стучал по крыше всю ночь, и к утру двор стал похож на маленькое море. Лужи отражали серое небо, а воробьи купались в них так, будто наступило лето и никаких уроков не существует.',
+  'Хорошая привычка — записывать идеи сразу, как только они приходят. Через десять минут мысль кажется очевидной и уже не кажется важной. Блокнот спасает больше проектов, чем вдохновение.'
+];
+
+const board = document.getElementById('board');
+const textBox = document.getElementById('text');
+const input = document.getElementById('hidden');
+const overlay = document.getElementById('overlay');
+const toast = document.getElementById('toast');
+
+let target = '';
+let started = false;
+let finished = false;
+let duration = 30;
+let timeLeft = 30;
+let startTime = 0;
+let timerId = null;
+
+function pickText(keepCurrent) {
+  let next = TEXTS[Math.floor(Math.random() * TEXTS.length)];
+  if (keepCurrent && TEXTS.length > 1 && next === target) {
+    next = TEXTS[(TEXTS.indexOf(next) + 1) % TEXTS.length];
+  }
+  target = next;
+  resetTest();
+}
+
+function resetTest() {
+  clearInterval(timerId);
+  timerId = null;
+  started = false;
+  finished = false;
+  timeLeft = duration;
+  startTime = 0;
+  input.value = '';
+  board.classList.add('blur');
+  overlay.classList.remove('show');
+  document.getElementById('sTime').textContent = duration;
+  document.getElementById('sSpeed').textContent = '0';
+  document.getElementById('sAcc').textContent = '100%';
+  document.getElementById('sErr').textContent = '0';
+  renderText();
+}
+
+function renderText() {
+  const typed = input.value;
+  let html = '';
+  for (let i = 0; i < target.length; i++) {
+    const ch = target[i];
+    const isSpace = ch === ' ';
+    let cls = 'ch';
+    if (i < typed.length) {
+      cls += typed[i] === ch ? ' ok' : (isSpace ? ' bad space' : ' bad');
+    }
+    if (i === typed.length) cls += ' caret';
+    const safe = ch === ' ' ? '&nbsp;' : ch.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    html += '<span class="' + cls + '">' + safe + '</span>';
+  }
+  textBox.innerHTML = html;
+
+  const caret = textBox.querySelector('.caret');
+  if (caret) {
+    const rect = caret.getBoundingClientRect();
+    const boardRect = board.getBoundingClientRect();
+    if (rect.bottom > boardRect.bottom - 8) {
+      board.scrollTop += rect.bottom - boardRect.bottom + 40;
+    }
+  }
+}
+
+function countStats() {
+  const typed = input.value;
+  let correct = 0;
+  let errors = 0;
+  for (let i = 0; i < typed.length; i++) {
+    if (typed[i] === target[i]) correct++;
+    else errors++;
+  }
+  const elapsed = started ? Math.max((performance.now() - startTime) / 1000, 0.5) : 0;
+  const speed = elapsed > 0 ? Math.round((correct / elapsed) * 60) : 0;
+  const acc = typed.length ? Math.round((correct / typed.length) * 100) : 100;
+  return { typed, correct, errors, speed, acc };
+}
+
+function updateLiveStats() {
+  const s = countStats();
+  document.getElementById('sSpeed').textContent = s.speed;
+  document.getElementById('sAcc').textContent = s.acc + '%';
+  document.getElementById('sErr').textContent = s.errors;
+}
+
+function startTimer() {
+  if (started) return;
+  started = true;
+  startTime = performance.now();
+  board.classList.remove('blur');
+  timerId = setInterval(() => {
+    const elapsed = (performance.now() - startTime) / 1000;
+    timeLeft = Math.max(0, duration - elapsed);
+    document.getElementById('sTime').textContent = Math.ceil(timeLeft);
+    updateLiveStats();
+    if (timeLeft <= 0) finish('time');
+  }, 100);
+}
+
+function finish(reason) {
+  if (finished) return;
+  finished = true;
+  clearInterval(timerId);
+  timerId = null;
+
+  const s = countStats();
+  const elapsed = Math.max((performance.now() - startTime) / 1000, 1);
+  const speed = Math.round((s.correct / elapsed) * 60);
+  const acc = s.typed.length ? Math.round((s.correct / s.typed.length) * 100) : 0;
+
+  document.getElementById('resSpeed').textContent = speed;
+  document.getElementById('resAcc').textContent = acc + '%';
+  document.getElementById('resErr').textContent = s.errors;
+
+  let rank = 'Новичок';
+  if (speed >= 300) rank = 'Космос';
+  else if (speed >= 240) rank = 'Профи';
+  else if (speed >= 180) rank = 'Быстрый';
+  else if (speed >= 120) rank = 'Уверенный';
+
+  document.getElementById('resRank').textContent = rank;
+  document.getElementById('rankName').textContent = reason === 'time' ? 'Время вышло' : 'Текст напечатан';
+  overlay.classList.add('show');
+  board.classList.add('blur');
+}
+
+input.addEventListener('input', () => {
+  if (finished) return;
+  if (!started && input.value.length > 0) startTimer();
+  if (input.value.length > target.length) {
+    input.value = input.value.slice(0, target.length);
+  }
+  renderText();
+  updateLiveStats();
+  if (input.value.length === target.length) finish('done');
+});
+
+input.addEventListener('paste', (e) => e.preventDefault());
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') e.preventDefault();
+});
+
+function focusInput() {
+  input.focus({ preventScroll: true });
+  board.classList.remove('blur');
+  if (!started && !finished) board.classList.add('blur');
+}
+
+board.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  focusInput();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') return;
+  if (document.activeElement !== input && !overlay.classList.contains('show')) {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag !== 'BUTTON') input.focus({ preventScroll: true });
+  }
+});
+
+document.getElementById('seg').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-sec]');
+  if (!btn) return;
+  duration = Number(btn.dataset.sec);
+  document.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b === btn));
+  resetTest();
+});
+
+document.getElementById('again').addEventListener('click', () => resetTest());
+document.getElementById('newtext').addEventListener('click', () => pickText(true));
+document.getElementById('retry').addEventListener('click', () => {
+  overlay.classList.remove('show');
+  resetTest();
+  input.focus({ preventScroll: true });
+});
+
+function showToast(text, ms) {
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(showToast.t);
+  showToast.t = setTimeout(() => toast.classList.remove('show'), ms || 2400);
+}
+
+async function shareResult() {
+  const speed = document.getElementById('resSpeed').textContent;
+  const acc = document.getElementById('resAcc').textContent;
+  const rank = document.getElementById('resRank').textContent;
+  const text = 'Мой результат в тесте печати: ' + speed + ' зн/мин, точность ' + acc + ' (' + rank + '). А ты быстрее?';
+  const url = location.href.startsWith('http') ? location.href : '';
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Тест скорости печати', text: text, url: url || undefined });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  const payload = url ? text + '\n' + url : text;
+  try {
+    await navigator.clipboard.writeText(payload);
+    showToast('Скопировано — вставь в чат');
+  } catch (err) {
+    showToast('Выдели и скопируй: ' + payload, 9000);
+  }
+}
+
+document.getElementById('share').addEventListener('click', shareResult);
+
+pickText(false);
+setTimeout(() => input.focus({ preventScroll: true }), 300);
+</script>
+</body>
+</html>

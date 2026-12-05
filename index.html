@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Проекты - diman_eptan</title>
+<style>
+  :root {
+    --bg: #05070f;
+    --card: rgba(16, 24, 40, 0.72);
+    --line: rgba(120, 170, 230, 0.16);
+    --text: #eaf3ff;
+    --muted: #8ba3c2;
+    --accent: #6fe3ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  .glow {
+    position: fixed;
+    inset: -20%;
+    background:
+      radial-gradient(38% 30% at 18% 12%, rgba(51, 155, 255, 0.20), transparent 70%),
+      radial-gradient(34% 26% at 82% 8%, rgba(150, 90, 255, 0.18), transparent 70%),
+      radial-gradient(40% 32% at 60% 92%, rgba(60, 220, 190, 0.12), transparent 70%);
+    filter: blur(10px);
+    animation: drift 22s ease-in-out infinite alternate;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes drift {
+    from { transform: translate3d(-2%, -1%, 0) scale(1); }
+    to { transform: translate3d(3%, 2%, 0) scale(1.08); }
+  }
+  .petals { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .petal {
+    position: absolute;
+    top: -8vh;
+    width: 9px;
+    height: 9px;
+    border-radius: 6px 1px 6px 1px;
+    background: linear-gradient(140deg, #ffd6ea, #ff9ecb);
+    opacity: 0.55;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-10vh) rotate(0deg); }
+    100% { transform: translateY(112vh) rotate(420deg); }
+  }
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 54px 20px 60px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 14px;
+    margin-bottom: 20px;
+    background: rgba(10, 16, 28, 0.6);
+  }
+  .dot-live {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #5cf2a0;
+    box-shadow: 0 0 10px #5cf2a0;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(34px, 6vw, 58px);
+    line-height: 1.05;
+    letter-spacing: -1.2px;
+  }
+  h1 span {
+    background: linear-gradient(120deg, #6fe3ff, #a78bff 55%, #6bffc4);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lead {
+    margin: 0 0 34px;
+    max-width: 640px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+    padding: 22px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    backdrop-filter: blur(8px);
+    text-decoration: none;
+    color: var(--text);
+    overflow: hidden;
+    transition: transform 0.22s ease, border-color 0.22s, box-shadow 0.22s;
+  }
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: -40% -60% auto auto;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--tint, rgba(110, 200, 255, 0.35)), transparent 65%);
+    opacity: 0.55;
+    transition: 0.3s;
+    pointer-events: none;
+  }
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(140, 200, 255, 0.45);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  }
+  .card:hover::after { opacity: 0.95; }
+  .icon {
+    font-size: 34px;
+    line-height: 1;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 21px;
+    letter-spacing: -0.3px;
+  }
+  .card p {
+    margin: 0 0 18px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: auto;
+    margin-bottom: 16px;
+  }
+  .tag {
+    font-size: 11.5px;
+    letter-spacing: 0.4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: #9fb6d2;
+  }
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .open .arrow { transition: transform 0.2s; }
+  .card:hover .open .arrow { transform: translateX(5px); }
+  .foot {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #6e859f;
+  }
+  .foot b { color: #9fb6d2; font-weight: 600; }
+  @media (max-width: 560px) {
+    .wrap { padding: 36px 16px 44px; }
+    .card { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="petals" id="petals"></div>
+
+<div class="wrap">
+  <div class="badge"><span class="dot-live"></span> 6 проектов · всё в браузере</div>
+
+  <h1>Мои <span>проекты</span><br>в одном месте</h1>
+  <p class="lead">Игры и мелкие инструменты, которые я сделал на HTML и JavaScript. Всё работает без установки: открыл, нажал - играешь или пользуешься.</p>
+
+  <div class="grid">
+    <a class="card" href="crystal-rush.html" target="_blank" rel="noopener" style="--tint: rgba(110, 220, 255, 0.32)">
+      <div class="icon">🎮</div>
+      <h2>Crystal Rush</h2>
+      <p>Аркада: собирай кристаллы, убегай от врагов и бей босса на ускорении. Бонусы на поле, магазин улучшений, аниме-фон и рекорды.</p>
+      <div class="tags">
+        <span class="tag">игра</span>
+        <span class="tag">4 уровня</span>
+        <span class="tag">босс и бонусы</span>
+      </div>
+      <span class="open">Открыть <span class="arrow">→</span></span>
+    </a>
+
+    <a class="card" href="meme-generator.html" target="_blank" rel="noopener" style="--tint: rgba(255, 170, 120, 0.3)">
+      <div class="icon">🖼️</div>
+      <h2>Мем-генератор</h2>
+      <p>Загрузи картинку, подпиши сверху и снизу - и скачай готовый мем в PNG. Всё считается в браузере.</p>
+      <div class="tags">
+        <span class="tag">инструмент</span>
+        <span class="tag">экспорт PNG</span>
+      </div>
+      <span class="open">Открыть <span class="arrow">→</span></span>
+    </a>
+
+    <a class="card" href="mob-quiz.html" target="_blank" rel="noopener" style="--tint: rgba(150, 230, 120, 0.3)">
+      <div class="icon">🧟</div>
+      <h2>Какой ты моб?</h2>
+      <p>Квиз на 7 вопросов: крипер, эндермен, скелет или житель. В конце результат и кнопка «поделиться».</p>
+      <div class="tags">
+        <span class="tag">квиз</span>
+        <span class="tag">6 результатов</span>
+      </div>
+      <span class="open">Открыть <span class="arrow">→</span></span>
+    </a>
+
+    <a class="card" href="typing-test.html" target="_blank" rel="noopener" style="--tint: rgba(140, 160, 255, 0.32)">
+      <div class="icon">⌨️</div>
+      <h2>Тест печати</h2>
+      <p>Проверь скорость и точность набора: 15, 30 или 60 секунд, подсветка ошибок и звание в конце.</p>
+      <div class="tags">
+        <span class="tag">тренажёр</span>
+        <span class="tag">знаков/мин</span>
+      </div>
+      <span class="open">Открыть <span class="arrow">→</span></span>
+    </a>
+
+    <a class="card" href="tictactoe.html" target="_blank" rel="noopener" style="--tint: rgba(170, 140, 255, 0.32)">
+      <div class="icon">❌</div>
+      <h2>Крестики-нолики</h2>
+      <p>Игра против компьютера с настоящим ИИ: на высокой сложности он просчитывает все ходы и не проигрывает.</p>
+      <div class="tags">
+        <span class="tag">игра</span>
+        <span class="tag">минимакс</span>
+        <span class="tag">3 уровня</span>
+      </div>
+      <span class="open">Открыть <span class="arrow">→</span></span>
+    </a>
+
+    <a class="card" href="flag-quiz.html" target="_blank" rel="noopener" style="--tint: rgba(120, 230, 200, 0.3)">
+      <div class="icon">🌍</div>
+      <h2>Угадай флаг</h2>
+      <p>10 вопросов, 4 варианта, флаги нарисованы векторно. Счёт, рекорд и кнопка «поделиться» в конце.</p>
+      <div class="tags">
+        <span class="tag">викторина</span>
+        <span class="tag">29 флагов</span>
+      </div>
+      <span class="open">Открыть <span class="arrow">→</span></span>
+    </a>
+  </div>
+
+  <div class="foot">
+    <span>Сделано <b>вручную</b> на HTML, CSS и JavaScript. Без фреймворков.</span>
+  </div>
+</div>
+
+<script>
+(() => {
+  const box = document.getElementById('petals');
+  const count = window.innerWidth < 600 ? 12 : 22;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + 'vw';
+    const size = 6 + Math.random() * 7;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.animationDuration = (11 + Math.random() * 12) + 's';
+    p.style.animationDelay = (-Math.random() * 20) + 's';
+    p.style.opacity = (0.25 + Math.random() * 0.45).toFixed(2);
+    box.appendChild(p);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Крестики-нолики с ИИ</title>
+<style>
+  :root {
+    --bg: #07060d;
+    --card: #12101c;
+    --line: #2a2440;
+    --text: #eeeaff;
+    --muted: #9a8fbd;
+    --x: #56e0ff;
+    --o: #ff6fa5;
+    --accent: #a98bff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(circle at 20% 0%, #221a3a 0%, transparent 55%),
+      radial-gradient(circle at 85% 10%, #1b2340 0%, transparent 50%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 26px 18px 40px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 27px;
+    letter-spacing: -0.4px;
+    text-align: center;
+  }
+  h1 span {
+    background: linear-gradient(120deg, var(--x), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .sub {
+    margin: 0 0 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .score {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .score .cell {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 9px 10px;
+    text-align: center;
+  }
+  .score .k {
+    font-size: 11px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .score .v {
+    font-size: 21px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .score .win .v { color: var(--x); }
+  .score .lose .v { color: var(--o); }
+
+  .status {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    min-height: 24px;
+    margin-bottom: 14px;
+    color: var(--muted);
+    transition: 0.2s;
+  }
+  .status.you { color: var(--x); }
+  .status.ai { color: var(--o); }
+  .status.draw { color: var(--accent); }
+
+  .board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 10px;
+    aspect-ratio: 1 / 1;
+    margin-bottom: 16px;
+  }
+  .sq {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #0d0b16;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(42px, 13vw, 78px);
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    color: transparent;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .sq:hover:not(.done) { background: #151226; border-color: #3a3159; }
+  .sq:active:not(.done) { transform: scale(0.97); }
+  .sq.done { cursor: default; }
+  .sq.x { color: var(--x); text-shadow: 0 0 22px rgba(86, 224, 255, 0.55); }
+  .sq.o { color: var(--o); text-shadow: 0 0 22px rgba(255, 111, 165, 0.5); }
+  .sq.win {
+    background: rgba(86, 224, 255, 0.09);
+    border-color: rgba(86, 224, 255, 0.55);
+    animation: pulse 1s ease-in-out infinite;
+  }
+  .sq.o.win {
+    background: rgba(255, 111, 165, 0.1);
+    border-color: rgba(255, 111, 165, 0.55);
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(120, 200, 255, 0); }
+    50% { box-shadow: 0 0 22px rgba(120, 200, 255, 0.35); }
+  }
+  .sq.pop { animation: pop 0.22s ease; }
+  @keyframes pop {
+    from { transform: scale(0.6); }
+    to { transform: scale(1); }
+  }
+
+  .controls { display: grid; gap: 10px; }
+  .seg {
+    display: flex;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--card);
+  }
+  .seg button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 11px 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+  .seg button.on { background: #221a3a; color: var(--accent); }
+  .row { display: flex; gap: 10px; }
+  .btn {
+    flex: 1;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary {
+    background: linear-gradient(135deg, #7b5cff, #49c8ff);
+    border-color: transparent;
+    color: #08040f;
+  }
+  .hint {
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #6f6489;
+    text-align: center;
+  }
+  .hint button {
+    background: none;
+    border: 0;
+    color: #8d80ad;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-family: inherit;
+    padding: 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Крестики-нолики <span>с ИИ</span></h1>
+  <p class="sub">На «Невозможно» компьютер не проигрывает — только ничья.</p>
+
+  <div class="score">
+    <div class="cell win"><div class="k">Победы</div><div class="v" id="sWin">0</div></div>
+    <div class="cell"><div class="k">Ничьи</div><div class="v" id="sDraw">0</div></div>
+    <div class="cell lose"><div class="k">Поражения</div><div class="v" id="sLose">0</div></div>
+  </div>
+
+  <div class="status" id="status">Твой ход</div>
+
+  <div class="board" id="board"></div>
+
+  <div class="controls">
+    <div class="seg" id="segLevel">
+      <button data-level="easy">Легко</button>
+      <button data-level="medium">Средне</button>
+      <button data-level="hard" class="on">Невозможно</button>
+    </div>
+    <div class="seg" id="segFirst">
+      <button data-first="you" class="on">Первый — ты</button>
+      <button data-first="ai">Первый — компьютер</button>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="restart">Новая партия</button>
+    </div>
+  </div>
+
+  <p class="hint">ИИ считает ходы алгоритмом «минимакс». <button id="resetScore">Сбросить счёт</button></p>
+</div>
+
+<script>
+const LINES = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6]
+];
+
+const HUMAN = 'X';
+const AI = 'O';
+
+let board = Array(9).fill('');
+let busy = false;
+let finished = false;
+let level = 'hard';
+let humanFirst = true;
+
+let score = { win: 0, draw: 0, lose: 0 };
+try {
+  score = Object.assign(score, JSON.parse(localStorage.getItem('tttScore') || '{}'));
+} catch (err) {}
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+
+let audioCtx = null;
+function beep(freq, dur, type, gain) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.08, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  } catch (err) {}
+}
+
+function soundMove() { beep(520, 0.07, 'triangle', 0.06); }
+function soundAi() { beep(380, 0.08, 'sine', 0.06); }
+function soundWin() {
+  beep(660, 0.12, 'triangle', 0.07);
+  beep(880, 0.12, 'triangle', 0.06);
+  beep(1200, 0.18, 'triangle', 0.05);
+}
+function soundLose() {
+  beep(300, 0.22, 'sawtooth', 0.06, 200);
+}
+function soundDraw() {
+  beep(520, 0.12, 'sine', 0.05);
+  beep(520, 0.12, 'sine', 0.04);
+}
+
+function drawBoard() {
+  boardEl.innerHTML = '';
+  board.forEach((val, i) => {
+    const sq = document.createElement('button');
+    sq.className = 'sq' + (val === HUMAN ? ' x done' : val === AI ? ' o done' : '');
+    sq.textContent = val;
+    sq.dataset.index = String(i);
+    sq.addEventListener('click', () => onHumanMove(i));
+    boardEl.appendChild(sq);
+  });
+}
+
+function setStatus(text, cls) {
+  statusEl.textContent = text;
+  statusEl.className = 'status' + (cls ? ' ' + cls : '');
+}
+
+function renderScore() {
+  document.getElementById('sWin').textContent = score.win;
+  document.getElementById('sDraw').textContent = score.draw;
+  document.getElementById('sLose').textContent = score.lose;
+}
+
+function saveScore() {
+  localStorage.setItem('tttScore', JSON.stringify(score));
+}
+
+function newGame() {
+  board = Array(9).fill('');
+  finished = false;
+  busy = false;
+  drawBoard();
+  setStatus(humanFirst ? 'Твой ход' : 'Компьютер думает…', humanFirst ? '' : 'ai');
+
+  if (!humanFirst) {
+    setTimeout(() => {
+      if (finished) return;
+      playAi();
+    }, 380);
+  }
+}
+
+function onHumanMove(i) {
+  if (busy || finished || board[i]) return;
+  board[i] = HUMAN;
+  paint(i, HUMAN);
+  soundMove();
+
+  const result = evaluate(board);
+  if (result) return finish(result);
+
+  busy = true;
+  setStatus('Компьютер думает…', 'ai');
+  setTimeout(playAi, 320);
+}
+
+function paint(i, sym) {
+  const sq = boardEl.children[i];
+  sq.textContent = sym;
+  sq.classList.add(sym === HUMAN ? 'x' : 'o', 'done', 'pop');
+  setTimeout(() => sq.classList.remove('pop'), 240);
+}
+
+function playAi() {
+  if (finished) return;
+  const index = chooseMove(board);
+  if (index === -1) return;
+  board[index] = AI;
+  paint(index, AI);
+  soundAi();
+
+  const result = evaluate(board);
+  if (result) return finish(result);
+
+  busy = false;
+  setStatus('Твой ход', 'you');
+}
+
+function chooseMove(b) {
+  const empties = b.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+  if (!empties.length) return -1;
+
+  if (level === 'easy') {
+    return empties[Math.floor(Math.random() * empties.length)];
+  }
+
+  if (level === 'medium') {
+    if (Math.random() < 0.55) {
+      return empties[Math.floor(Math.random() * empties.length)];
+    }
+  }
+
+  let bestScore = -Infinity;
+  let bestMove = empties[0];
+
+  for (const i of empties) {
+    b[i] = AI;
+    const s = minimax(b, false, 0);
+    b[i] = '';
+    if (s > bestScore) {
+      bestScore = s;
+      bestMove = i;
+    }
+  }
+  return bestMove;
+}
+
+function minimax(b, isMax, depth) {
+  const res = evaluate(b);
+  if (res) {
+    if (res.winner === AI) return 10 - depth;
+    if (res.winner === HUMAN) return depth - 10;
+    return 0;
+  }
+
+  const empties = b.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+  let best = isMax ? -Infinity : Infinity;
+
+  for (const i of empties) {
+    b[i] = isMax ? AI : HUMAN;
+    const s = minimax(b, !isMax, depth + 1);
+    b[i] = '';
+    best = isMax ? Math.max(best, s) : Math.min(best, s);
+  }
+  return best;
+}
+
+function evaluate(b) {
+  for (const line of LINES) {
+    const [a, c, d] = line;
+    if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+      return { winner: b[a], line: line };
+    }
+  }
+  if (b.every((v) => v)) return { winner: 'draw', line: null };
+  return null;
+}
+
+function finish(result) {
+  finished = true;
+  busy = false;
+
+  if (result.line) {
+    result.line.forEach((i) => boardEl.children[i].classList.add('win'));
+  }
+
+  if (result.winner === HUMAN) {
+    setStatus('Ты победил! 🎉', 'you');
+    score.win++;
+    soundWin();
+  } else if (result.winner === AI) {
+    setStatus('Компьютер победил', 'ai');
+    score.lose++;
+    soundLose();
+  } else {
+    setStatus('Ничья', 'draw');
+    score.draw++;
+    soundDraw();
+  }
+
+  saveScore();
+  renderScore();
+
+  setTimeout(() => {
+    if (finished) newGame();
+  }, 1600);
+}
+
+document.getElementById('segLevel').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-level]');
+  if (!btn) return;
+  level = btn.dataset.level;
+  document.querySelectorAll('#segLevel button').forEach((b) => b.classList.toggle('on', b === btn));
+  newGame();
+});
+
+document.getElementById('segFirst').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-first]');
+  if (!btn) return;
+  humanFirst = btn.dataset.first === 'you';
+  document.querySelectorAll('#segFirst button').forEach((b) => b.classList.toggle('on', b === btn));
+  newGame();
+});
+
+document.getElementById('restart').addEventListener('click', newGame);
+
+document.getElementById('resetScore').addEventListener('click', () => {
+  score = { win: 0, draw: 0, lose: 0 };
+  saveScore();
+  renderScore();
+});
+
+renderScore();
+newGame();
+</script>
+</body>
+</html>

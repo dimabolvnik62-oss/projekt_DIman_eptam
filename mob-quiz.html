@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Какой ты моб в Minecraft?</title>
+<style>
+  :root {
+    --bg: #0a0f0c;
+    --card: #111a14;
+    --line: #26382c;
+    --text: #eaf6ec;
+    --muted: #90a898;
+    --accent: #6fd44a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(circle at 20% -10%, #1d3526 0%, transparent 55%),
+      radial-gradient(circle at 90% 10%, #17301f 0%, transparent 45%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .app {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 28px 18px 44px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    min-height: 34px;
+  }
+  .brand {
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 3px;
+    background: #223026;
+    transition: 0.2s;
+  }
+  .dot.on { background: var(--accent); box-shadow: 0 0 10px rgba(111, 212, 74, 0.6); }
+  .screen { display: none; animation: fade 0.35s ease; }
+  .screen.active { display: block; }
+  @keyframes fade {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  h1 {
+    font-size: 34px;
+    line-height: 1.15;
+    margin: 6px 0 10px;
+    letter-spacing: -0.5px;
+  }
+  h1 span { color: var(--accent); }
+  .lead {
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0 0 22px;
+  }
+  .silhouettes {
+    display: flex;
+    gap: 10px;
+    font-size: 34px;
+    margin: 0 0 22px;
+    filter: grayscale(0.15);
+  }
+  .silhouettes span {
+    animation: float 3s ease-in-out infinite;
+  }
+  .silhouettes span:nth-child(2) { animation-delay: 0.3s; }
+  .silhouettes span:nth-child(3) { animation-delay: 0.6s; }
+  .silhouettes span:nth-child(4) { animation-delay: 0.9s; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 15px 22px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #11251a;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+    text-decoration: none;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary {
+    background: linear-gradient(135deg, #4bbf2a, #8ce85a);
+    border-color: transparent;
+    color: #06130a;
+    width: 100%;
+  }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.ghost { background: transparent; }
+  .qmeta {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .question {
+    font-size: 23px;
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 0 0 18px;
+  }
+  .answers { display: grid; gap: 10px; }
+  .answer {
+    text-align: left;
+    padding: 15px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: 0.15s;
+    font-family: inherit;
+  }
+  .answer:hover {
+    border-color: var(--accent);
+    background: #14261b;
+    transform: translateX(3px);
+  }
+  .answer:disabled { opacity: 0.5; cursor: default; transform: none; }
+  .result {
+    text-align: center;
+    padding: 8px 0 0;
+  }
+  .res-emoji {
+    font-size: 84px;
+    line-height: 1;
+    margin-bottom: 10px;
+    animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  @keyframes pop {
+    from { transform: scale(0.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .res-label {
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .res-name {
+    font-size: 38px;
+    font-weight: 800;
+    margin: 4px 0 12px;
+    letter-spacing: -0.5px;
+  }
+  .res-desc {
+    color: #c9ddcf;
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 0 auto 18px;
+    max-width: 460px;
+  }
+  .traits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 22px;
+  }
+  .trait {
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .actions { display: grid; gap: 10px; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translate(-50%, 20px);
+    background: #1c2b21;
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 12px 18px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.45;
+    max-width: min(520px, 90vw);
+    text-align: center;
+    user-select: text;
+    -webkit-user-select: text;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s;
+    z-index: 10;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .foot {
+    margin-top: auto;
+    padding-top: 26px;
+    font-size: 12.5px;
+    color: #6d8477;
+    text-align: center;
+    line-height: 1.6;
+  }
+  @media (max-width: 420px) {
+    h1 { font-size: 28px; }
+    .res-name { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">Minecraft квиз</div>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div class="screen active" id="screen-start">
+    <h1>Какой ты <span>моб</span><br>в Minecraft?</h1>
+    <p class="lead">7 вопросов — и узнаешь, кто ты на самом деле: тихий житель, взрывной крипер или кто-то пострашнее.</p>
+    <div class="silhouettes"><span>💥</span><span>🟪</span><span>💀</span><span>🧟</span></div>
+    <button class="btn primary" id="start">Начать тест</button>
+  </div>
+
+  <div class="screen" id="screen-quiz">
+    <div class="qmeta" id="qmeta">Вопрос 1 из 7</div>
+    <h2 class="question" id="question"></h2>
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <div class="screen" id="screen-result">
+    <div class="result">
+      <div class="res-emoji" id="resEmoji"></div>
+      <div class="res-label">твой результат</div>
+      <div class="res-name" id="resName"></div>
+      <p class="res-desc" id="resDesc"></p>
+      <div class="traits" id="traits"></div>
+      <div class="actions">
+        <button class="btn primary" id="share">Поделиться результатом</button>
+        <button class="btn ghost" id="again">Пройти ещё раз</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">Неофициальный фан-тест. Minecraft — торговая марка Mojang.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MOBS = {
+  creeper: {
+    name: 'Крипер',
+    emoji: '💥',
+    color: '#6fd44a',
+    desc: 'Ты появляешься тихо, а потом бабах — и все обсуждают только тебя. Внешне спокоен, внутри — фейерверк. Главное: не подходи к дому слишком близко.',
+    traits: ['взрывной', 'тихий до поры', 'неожиданный']
+  },
+  enderman: {
+    name: 'Эндермен',
+    emoji: '🟪',
+    color: '#b06bff',
+    desc: 'Ты сам по себе: любишь высокое, тишину и фиолетовый. Не терпишь, когда на тебя пялятся в упор, но за свой блок порвёшь любого. Загадочный — это про тебя.',
+    traits: ['интроверт', 'странный', 'сильный']
+  },
+  skeleton: {
+    name: 'Скелет',
+    emoji: '💀',
+    color: '#cfd8e3',
+    desc: 'Ты бьёшь точно в цель и с дистанции — без лишних слов. Немного костлявый юмор, зато надёжный: если рядом опасность, ты первый её заметишь.',
+    traits: ['меткий', 'рассудительный', 'суховатый']
+  },
+  zombie: {
+    name: 'Зомби',
+    emoji: '🧟',
+    color: '#7cb342',
+    desc: 'Ты идёшь к цели, пока не дойдёшь. Медленно, упрямо, без остановок. Иногда пугаешь прохожих своим видом, но упорства тебе не занимать.',
+    traits: ['упрямый', 'настойчивый', 'неубиваемый']
+  },
+  villager: {
+    name: 'Житель',
+    emoji: '🧑‍🌾',
+    color: '#e0b072',
+    desc: 'Ты — мозг деревни: всё выменяешь, всё достанешь, всё организуешь. Обожаешь порядок и выгодные сделки, а «хмм» — твоё универсальное слово.',
+    traits: ['торговый', 'домовитый', 'дипломат']
+  },
+  steve: {
+    name: 'Стив',
+    emoji: '⛏️',
+    color: '#59b8ff',
+    desc: 'Ты универсал: копаешь, строишь, выживаешь где угодно. Не выпендриваешься, просто делаешь. Именно на таких держится любой сервер.',
+    traits: ['надёжный', 'работящий', 'универсал']
+  }
+};
+
+const QUESTIONS = [
+  {
+    q: 'Ты просыпаешься в новом мире. Первое действие?',
+    a: [
+      { t: 'Срубить дерево и сделать верстак', m: 'steve' },
+      { t: 'Найти пещеру и залезть глубже', m: 'enderman' },
+      { t: 'Осмотреть окрестности и найти деревню', m: 'villager' },
+      { t: 'Просто идти вперёд, куда глаза глядят', m: 'zombie' }
+    ]
+  },
+  {
+    q: 'Наступает ночь. Что делаешь?',
+    a: [
+      { t: 'Сижу в доме, жду утра', m: 'villager' },
+      { t: 'Выхожу на охоту — со стрелами', m: 'skeleton' },
+      { t: 'Стою в темноте и жду гостей', m: 'creeper' },
+      { t: 'Копаю в шахте, ночь не мешает', m: 'steve' }
+    ]
+  },
+  {
+    q: 'Какой блок ты бы взял на необитаемый остров?',
+    a: [
+      { t: 'Верстак', m: 'steve' },
+      { t: 'Блок эндерняка', m: 'enderman' },
+      { t: 'Сундук с ресурсами', m: 'villager' },
+      { t: 'Динамит', m: 'creeper' }
+    ]
+  },
+  {
+    q: 'Тебя задели в чате. Твоя реакция?',
+    a: [
+      { t: 'Молча запомнил и исчез', m: 'enderman' },
+      { t: 'Ответил одной точной фразой', m: 'skeleton' },
+      { t: 'Предложил обменяться чем-нибудь', m: 'villager' },
+      { t: 'Подошёл поближе и... шипит', m: 'creeper' }
+    ]
+  },
+  {
+    q: 'Любимое занятие в игре?',
+    a: [
+      { t: 'Строить огромные базы', m: 'steve' },
+      { t: 'Торговать и прокачивать жителей', m: 'villager' },
+      { t: 'Исследовать край и порталы', m: 'enderman' },
+      { t: 'Идти напролом и не сдаваться', m: 'zombie' }
+    ]
+  },
+  {
+    q: 'Что ты делаешь, когда тихо и скучно?',
+    a: [
+      { t: 'Стою и смотрю в одну точку', m: 'enderman' },
+      { t: 'Тихо подкрадываюсь к другу', m: 'creeper' },
+      { t: 'Проверяю сундуки и запасы', m: 'villager' },
+      { t: 'Тренирую стрельбу по мишеням', m: 'skeleton' }
+    ]
+  },
+  {
+    q: 'Как бы тебя описали друзья?',
+    a: [
+      { t: '«От него шумно, но весело»', m: 'creeper' },
+      { t: '«Его не понять, но он крутой»', m: 'enderman' },
+      { t: '«Всегда поможет и всё достанет»', m: 'villager' },
+      { t: '«Упёртый, но надёжный»', m: 'zombie' }
+    ]
+  }
+];
+
+const scores = {};
+let current = 0;
+
+const dotsBox = document.getElementById('dots');
+const qmeta = document.getElementById('qmeta');
+const questionEl = document.getElementById('question');
+const answersEl = document.getElementById('answers');
+const toast = document.getElementById('toast');
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildDots() {
+  dotsBox.innerHTML = '';
+  for (let i = 0; i < QUESTIONS.length; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < current ? ' on' : '');
+    dotsBox.appendChild(d);
+  }
+}
+
+function startQuiz() {
+  current = 0;
+  Object.keys(MOBS).forEach((k) => { scores[k] = 0; });
+  buildDots();
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  buildDots();
+  const item = QUESTIONS[current];
+  qmeta.textContent = 'Вопрос ' + (current + 1) + ' из ' + QUESTIONS.length;
+  questionEl.textContent = item.q;
+  answersEl.innerHTML = '';
+
+  item.a.forEach((ans) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer';
+    btn.type = 'button';
+    btn.textContent = ans.t;
+    btn.addEventListener('click', () => pick(ans.m), { once: true });
+    answersEl.appendChild(btn);
+  });
+}
+
+function pick(mob) {
+  scores[mob] = (scores[mob] || 0) + 1;
+  answersEl.querySelectorAll('.answer').forEach((b) => { b.disabled = true; });
+  current++;
+  setTimeout(() => {
+    if (current < QUESTIONS.length) {
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  }, 180);
+}
+
+function winner() {
+  let best = null;
+  let bestScore = -1;
+  Object.keys(MOBS).forEach((key) => {
+    if (scores[key] > bestScore) {
+      bestScore = scores[key];
+      best = key;
+    }
+  });
+  return best;
+}
+
+function showResult() {
+  const key = winner();
+  const mob = MOBS[key];
+
+  document.getElementById('resEmoji').textContent = mob.emoji;
+  document.getElementById('resName').textContent = 'Ты — ' + mob.name;
+  document.getElementById('resName').style.color = mob.color;
+  document.getElementById('resDesc').textContent = mob.desc;
+
+  const traitsBox = document.getElementById('traits');
+  traitsBox.innerHTML = '';
+  mob.traits.forEach((t) => {
+    const el = document.createElement('span');
+    el.className = 'trait';
+    el.textContent = t;
+    traitsBox.appendChild(el);
+  });
+
+  document.getElementById('resEmoji').style.filter = 'drop-shadow(0 0 26px ' + mob.color + '80)';
+  showScreen('screen-result');
+  buildDots();
+}
+
+function showToast(text, duration) {
+  toast.textContent = text;
+  toast.classList.add('show');
+  toast.style.pointerEvents = 'auto';
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => {
+    toast.classList.remove('show');
+    toast.style.pointerEvents = 'none';
+  }, duration || 2200);
+}
+
+async function shareResult() {
+  const key = winner();
+  const mob = MOBS[key];
+  const text = 'Мой результат в тесте «Какой ты моб в Minecraft?» — ' + mob.name + ' ' + mob.emoji + '. А ты кто?';
+  const url = location.href.startsWith('http') ? location.href : '';
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Какой ты моб в Minecraft?', text: text, url: url || undefined });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  const payload = url ? text + '\n' + url : text;
+  try {
+    await navigator.clipboard.writeText(payload);
+    showToast('Скопировано — вставь в чат');
+  } catch (err) {
+    showToast('Не вышло скопировать автоматически. Выдели и скопируй: ' + payload, 9000);
+  }
+}
+
+document.getElementById('start').addEventListener('click', startQuiz);
+document.getElementById('again').addEventListener('click', startQuiz);
+document.getElementById('share').addEventListener('click', shareResult);
+
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('screen-quiz').classList.contains('active')) return;
+  const num = Number(e.key);
+  if (num >= 1 && num <= 4) {
+    const btn = answersEl.children[num - 1];
+    if (btn && !btn.disabled) btn.click();
+  }
+});
+</script>
+</body>
+</html>

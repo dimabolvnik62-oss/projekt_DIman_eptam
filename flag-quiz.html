@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Угадай флаг</title>
+<style>
+  :root {
+    --bg: #060910;
+    --card: #0f1624;
+    --line: #1e2c44;
+    --text: #e9f2ff;
+    --muted: #8298b8;
+    --ok: #48e08c;
+    --bad: #ff6b84;
+    --accent: #5ec8ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at 50% -10%, #16273f 0%, transparent 55%), var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 24px 18px 40px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .title { font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
+  .title span { color: var(--accent); }
+  .score {
+    font-size: 15px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .score b { color: var(--text); }
+
+  .bar {
+    height: 6px;
+    background: #14203a;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2f8fff, #5ee8ff);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  .flagbox {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    min-height: 190px;
+  }
+  .flag {
+    width: 100%;
+    max-width: 300px;
+    aspect-ratio: 3 / 2;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    transition: transform 0.25s ease;
+  }
+  .flag svg { display: block; width: 100%; height: 100%; }
+  .flag.pop { animation: pop 0.35s ease; }
+  @keyframes pop {
+    from { transform: scale(0.9); opacity: 0.4; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    flex: 1;
+  }
+  .opt {
+    padding: 16px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.15s;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: #132035; }
+  .opt:disabled { cursor: default; }
+  .opt.correct {
+    border-color: var(--ok);
+    background: rgba(72, 224, 140, 0.15);
+    color: #b8ffd6;
+  }
+  .opt.wrong {
+    border-color: var(--bad);
+    background: rgba(255, 107, 132, 0.14);
+    color: #ffc2cd;
+  }
+  .opt.dim { opacity: 0.45; }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 13, 0.82);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    background: #0d1420;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 26px 22px;
+    text-align: center;
+    animation: pop 0.3s ease;
+  }
+  .modal .kicker {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .modal .big {
+    font-size: 54px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .modal .rank {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 6px 0 8px;
+  }
+  .modal .note {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 18px;
+  }
+  .actions { display: grid; gap: 10px; }
+  .btn {
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary {
+    background: linear-gradient(135deg, #1f7bff, #45d0ff);
+    border-color: transparent;
+    color: #04121f;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 16px);
+    background: #16233a;
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    max-width: min(520px, 90vw);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s;
+    z-index: 30;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <div class="title">Угадай <span>флаг</span></div>
+    <div class="score">Вопрос <b id="qNum">1</b>/10 · <b id="qScore">0</b> верно</div>
+  </div>
+
+  <div class="bar"><i id="bar"></i></div>
+
+  <div class="flagbox">
+    <div class="flag" id="flag"></div>
+  </div>
+
+  <div class="options" id="options"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="kicker">Результат</div>
+    <div class="big" id="resScore">0/10</div>
+    <div class="rank" id="resRank">Новичок</div>
+    <div class="note" id="resNote"></div>
+    <div class="actions">
+      <button class="btn primary" id="share">Поделиться результатом</button>
+      <button class="btn" id="again">Ещё раз</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function v3(a, b, c) {
+  return '<rect width="3" height="2" fill="' + b + '"/><rect width="1" height="2" fill="' + a + '"/><rect x="2" width="1" height="2" fill="' + c + '"/>';
+}
+function h3(a, b, c) {
+  return '<rect width="3" height="2" fill="' + b + '"/><rect width="3" height="0.6667" fill="' + a + '"/><rect y="1.3333" width="3" height="0.6667" fill="' + c + '"/>';
+}
+function h2(a, b) {
+  return '<rect width="3" height="1" fill="' + a + '"/><rect y="1" width="3" height="1" fill="' + b + '"/>';
+}
+function v2(a, b) {
+  return '<rect width="1.5" height="2" fill="' + a + '"/><rect x="1.5" width="1.5" height="2" fill="' + b + '"/>';
+}
+function nordic(bg, cross, inner) {
+  let s = '<rect width="3" height="2" fill="' + bg + '"/>';
+  if (inner) {
+    s += '<rect y="0.72" width="3" height="0.56" fill="' + inner + '"/>';
+    s += '<rect x="0.86" y="0" width="0.56" height="2" fill="' + inner + '"/>';
+  }
+  s += '<rect y="0.8333" width="3" height="0.3334" fill="' + cross + '"/>';
+  s += '<rect x="1" y="0" width="0.3334" height="2" fill="' + cross + '"/>';
+  return s;
+}
+function circleFlag(bg, dot) {
+  return '<rect width="3" height="2" fill="' + bg + '"/><circle cx="1.5" cy="1" r="0.55" fill="' + dot + '"/>';
+}
+
+const FLAGS = [
+  { name: 'Россия', svg: h3('#ffffff', '#0039a6', '#d52b1e') },
+  { name: 'Франция', svg: v3('#0055a4', '#ffffff', '#ef4135') },
+  { name: 'Германия', svg: h3('#000000', '#dd0000', '#ffce00') },
+  { name: 'Италия', svg: v3('#009246', '#ffffff', '#ce2b37') },
+  { name: 'Нидерланды', svg: h3('#ae1c28', '#ffffff', '#21468b') },
+  { name: 'Австрия', svg: h3('#ed2939', '#ffffff', '#ed2939') },
+  { name: 'Болгария', svg: h3('#ffffff', '#00966e', '#d62612') },
+  { name: 'Венгрия', svg: h3('#ce2939', '#ffffff', '#477050') },
+  { name: 'Литва', svg: h3('#fdb913', '#006a44', '#c1272d') },
+  { name: 'Эстония', svg: h3('#0072ce', '#000000', '#ffffff') },
+  { name: 'Армения', svg: h3('#d90012', '#0033a0', '#f2a800') },
+  { name: 'Бельгия', svg: v3('#000000', '#fdda24', '#ef3340') },
+  { name: 'Ирландия', svg: v3('#169b62', '#ffffff', '#ff883e') },
+  { name: 'Польша', svg: h2('#ffffff', '#dc143c') },
+  { name: 'Украина', svg: h2('#0057b7', '#ffd700') },
+  { name: 'Индонезия', svg: h2('#ce1126', '#ffffff') },
+  { name: 'Швеция', svg: nordic('#006aa7', '#fecc00') },
+  { name: 'Финляндия', svg: nordic('#ffffff', '#003580') },
+  { name: 'Дания', svg: nordic('#c8102e', '#ffffff') },
+  { name: 'Норвегия', svg: nordic('#ba0c2f', '#ffffff', '#00205b') },
+  { name: 'Исландия', svg: nordic('#02529c', '#dc1e35', '#ffffff') },
+  { name: 'Япония', svg: circleFlag('#ffffff', '#bc002d') },
+  { name: 'Швейцария', svg: '<rect width="3" height="2" fill="#d52b1e"/><rect x="1.25" y="0.4" width="0.5" height="1.2" fill="#ffffff"/><rect x="0.9" y="0.75" width="1.2" height="0.5" fill="#ffffff"/>' },
+  { name: 'Чехия', svg: '<rect width="3" height="2" fill="#ffffff"/><rect y="1" width="3" height="1" fill="#d7141a"/><path d="M0 0 L1.5 1 L0 2 Z" fill="#11457e"/>' },
+  { name: 'Колумбия', svg: '<rect width="3" height="2" fill="#fcd116"/><rect y="1" width="3" height="0.5" fill="#003893"/><rect y="1.5" width="3" height="0.5" fill="#ce1126"/>' },
+  { name: 'Румыния', svg: v3('#002b7f', '#fcd116', '#ce1126') },
+  { name: 'Мали', svg: v3('#14b53a', '#fcd116', '#ce1126') },
+  { name: 'Нигерия', svg: v3('#008751', '#ffffff', '#008751') },
+  { name: 'Перу', svg: v3('#d91023', '#ffffff', '#d91023') }
+];
+
+const TOTAL = 10;
+let queue = [];
+let current = null;
+let step = 0;
+let correctCount = 0;
+let locked = false;
+let best = Number(localStorage.getItem('flagBest') || 0);
+
+let audioCtx = null;
+function beep(freq, dur, type, gain) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.07, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  } catch (err) {}
+}
+
+const flagEl = document.getElementById('flag');
+const optionsEl = document.getElementById('options');
+const overlay = document.getElementById('overlay');
+const toast = document.getElementById('toast');
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  queue = shuffle(FLAGS).slice(0, TOTAL);
+  step = 0;
+  correctCount = 0;
+  locked = false;
+  overlay.classList.remove('show');
+  document.getElementById('qScore').textContent = '0';
+  nextQuestion();
+}
+
+function nextQuestion() {
+  if (step >= TOTAL) return finish();
+  current = queue[step];
+  document.getElementById('qNum').textContent = String(step + 1);
+  document.getElementById('bar').style.width = Math.round((step / TOTAL) * 100) + '%';
+
+  flagEl.innerHTML = '<svg viewBox="0 0 3 2" preserveAspectRatio="none">' + current.svg + '</svg>';
+  flagEl.classList.remove('pop');
+  void flagEl.offsetWidth;
+  flagEl.classList.add('pop');
+
+  const wrong = shuffle(FLAGS.filter((f) => f.name !== current.name)).slice(0, 3);
+  const options = shuffle(wrong.concat([current]));
+
+  optionsEl.innerHTML = '';
+  options.forEach((f) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.type = 'button';
+    btn.textContent = f.name;
+    btn.addEventListener('click', () => answer(f.name, btn), { once: true });
+    optionsEl.appendChild(btn);
+  });
+
+  locked = false;
+}
+
+function answer(name, btn) {
+  if (locked) return;
+  locked = true;
+
+  const right = name === current.name;
+  const buttons = [...optionsEl.children];
+
+  buttons.forEach((b) => {
+    b.disabled = true;
+    if (b.textContent === current.name) b.classList.add('correct');
+    else if (b === btn && !right) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+
+  if (right) {
+    correctCount++;
+    document.getElementById('qScore').textContent = String(correctCount);
+    beep(760, 0.1, 'triangle', 0.07);
+    beep(1040, 0.12, 'triangle', 0.05);
+  } else {
+    beep(220, 0.2, 'sawtooth', 0.06);
+  }
+
+  step++;
+  document.getElementById('bar').style.width = Math.round((step / TOTAL) * 100) + '%';
+  setTimeout(nextQuestion, right ? 550 : 1100);
+}
+
+function rankFor(score) {
+  if (score === TOTAL) return { rank: 'Картограф мира', note: 'Идеально. Ты знаешь флаги лучше, чем половина географов.' };
+  if (score >= 8) return { rank: 'Знаток', note: 'Отличный результат — почти всё верно.' };
+  if (score >= 6) return { rank: 'Путешественник', note: 'Крепко, но пара флагов ещё путается.' };
+  if (score >= 4) return { rank: 'Турист', note: 'Неплохо для начала. Тренируйся — и будет 10 из 10.' };
+  return { rank: 'Новичок', note: 'Флаги коварные. Попробуй ещё раз — станет заметно легче.' };
+}
+
+function finish() {
+  const info = rankFor(correctCount);
+  document.getElementById('resScore').textContent = correctCount + '/' + TOTAL;
+  document.getElementById('resRank').textContent = info.rank;
+  document.getElementById('resNote').textContent = info.note;
+
+  if (correctCount > best) {
+    best = correctCount;
+    localStorage.setItem('flagBest', String(best));
+  }
+
+  if (correctCount === TOTAL) {
+    beep(660, 0.12, 'triangle', 0.07);
+    beep(880, 0.12, 'triangle', 0.06);
+    beep(1320, 0.2, 'triangle', 0.05);
+  }
+
+  overlay.classList.add('show');
+}
+
+function showToast(text, ms) {
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(showToast.t);
+  showToast.t = setTimeout(() => toast.classList.remove('show'), ms || 2400);
+}
+
+async function shareResult() {
+  const text = 'Я угадал ' + correctCount + ' из ' + TOTAL + ' флагов в викторине «Угадай флаг». А ты сможешь?';
+  const url = location.href.startsWith('http') ? location.href : '';
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Угадай флаг', text: text, url: url || undefined });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  const payload = url ? text + '\n' + url : text;
+  try {
+    await navigator.clipboard.writeText(payload);
+    showToast('Скопировано — вставь в чат');
+  } catch (err) {
+    showToast('Выдели и скопируй: ' + payload, 9000);
+  }
+}
+
+document.getElementById('again').addEventListener('click', startGame);
+document.getElementById('share').addEventListener('click', shareResult);
+
+document.addEventListener('keydown', (e) => {
+  const n = Number(e.key);
+  if (n >= 1 && n <= 4) {
+    const btn = optionsEl.children[n - 1];
+    if (btn && !btn.disabled) btn.click();
+  }
+});
+
+startGame();
+</script>
+</body>
+</html>
